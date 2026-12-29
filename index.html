@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  >
+
+  <meta name="theme-color" content="#87ceeb">
+
+  <title>アスファルトあつあつ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+
+<body>
+
+  <!-- =========================
+       タイトル画面
+  ========================== -->
+  <main id="titleScreen" class="screen">
+
+    <img
+      id="titleImage"
+      src="title.png"
+      alt="アスファルトあつあつ"
+      draggable="false"
+    >
+
+    <div class="title-description">
+      <p>あつあつのアスファルトを駆け抜けろ！</p>
+      <p>タップでマンホールをジャンプ！<br>空中で再タップすると二段ジャンプ！<br>水をゲットして暑さをしのごう。</p>
+    </div>
+    <button id="startButton" type="button">スタート</button>
+
+  </main>
+
+
+  <!-- =========================
+       ゲーム画面
+  ========================== -->
+  <main
+    id="gameScreen"
+    class="screen hidden"
+    aria-label="ゲーム画面"
+  >
+
+    <div id="hud">
+
+      <!-- 左上：スコア -->
+      <div id="scoreArea">
+        <span class="hudLabel">SCORE</span>
+        <span id="score">0m</span>
+      </div>
+
+      <!-- 中央：熱波警告 -->
+      <div id="heatwaveNotice" aria-live="polite">
+        🔥 熱波接近！
+      </div>
+
+      <!-- 右上：タイトルへ戻る -->
+      <button
+        id="gameTitleButton"
+        type="button"
+        aria-label="タイトル画面へ戻る"
+      >
+        タイトルへ
+      </button>
+
+      <!-- 暑さゲージ -->
+      <div id="heatArea">
+
+        <div id="heatLabel">
+          ☀️ 暑さ
+        </div>
+
+        <div
+          id="heatBar"
+          role="progressbar"
+          aria-label="暑さゲージ"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="heatFill"></div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <canvas
+      id="gameCanvas"
+      aria-label="アスファルトあつあつのゲーム"
+    >
+      お使いのブラウザはCanvasに対応していません。
+    </canvas>
+
+  </main>
+
+
+  <!-- =========================
+       リザルト画面
+  ========================== -->
+  <main
+    id="resultScreen"
+    class="screen hidden"
+    aria-label="ゲーム結果"
+  >
+
+    <div class="result-panel">
+      <img id="resultImage" src="result.png" alt="木陰で水を飲むカバ" draggable="false">
+      <div class="resultLabel">SCORE</div>
+      <div id="resultScore">0m</div>
+      <div id="resultStars" aria-label="星評価"></div>
+      <div id="rankName"></div>
+      <div id="resultButtons" class="resultButtons" aria-hidden="true">
+        <button id="shareButton" type="button" disabled>Xでシェア</button>
+        <button id="registerButton" type="button" disabled>記録を登録</button>
+        <button id="retryButton" type="button" disabled>もう1回遊ぶ</button>
+        <button id="homeButton" type="button" disabled>カバゲーセンへ</button>
+      </div>
+    </div>
+
+  </main>
+
+
+  <audio id="bgm" src="bgm.mp3" loop preload="none"></audio>
+  <audio id="jumpSound" src="jump.mp3" preload="auto"></audio>
+  <audio id="waterSound" src="water.mp3" preload="auto"></audio>
+  <audio id="damageSound" src="damage.mp3" preload="auto"></audio>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="game.js?v=3" defer></script>
+
+</body>
+</html>
