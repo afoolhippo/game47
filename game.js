@@ -104,26 +104,58 @@ const hippo = {
     isGrounded:true,jumpsUsed:0,frame:0,frameTimer:0
 };
 
+// CSS表示サイズと描画解像度を分離。非表示時はサイズを更新しない。
+let viewWidth = 0, viewHeight = 0, viewDpr = 0;
 function resizeCanvas(){
     const rect = gameScreen.getBoundingClientRect();
-    const width = Math.max(1,rect.width);
-    const height = Math.max(1,rect.height);
+    const width = rect.width, height = rect.height;
+    if(width <= 0 || height <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1,2);
-    canvas.width = Math.floor(width*dpr);
-    canvas.height = Math.floor(height*dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(width === viewWidth && height === viewHeight && dpr === viewDpr) return;
+
+    const oldGround = viewHeight * .76;
+    const oldHippoX = hippo.x;
+    const rise = oldGround - (hippo.y + hippo.height);
+    const newGround = height * .76;
+    const groundDelta = newGround - oldGround;
+    viewWidth = width; viewHeight = height; viewDpr = dpr;
+
+    canvas.width = Math.max(1,Math.round(width*dpr));
+    canvas.height = Math.max(1,Math.round(height*dpr));
+    ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
     ctx.imageSmoothingEnabled = false;
     hippo.width = Math.min(112,width*0.25);
     hippo.height = hippo.width;
     hippo.x = width*0.14;
-    if(gameState !== "playing") hippo.y = getGroundY()-hippo.height;
+
+    if(gameState === "playing" && oldGround > 0){
+        // 地面からのジャンプ高さとプレイヤーまでの水平距離を保つ。
+        hippo.y = newGround - hippo.height - (hippo.isGrounded ? 0 : Math.max(0,rise));
+        const dx = hippo.x - oldHippoX;
+        for(const o of obstacles){
+            o.x += dx;
+            o.width = Math.min(68,width*.15)*(o.large?1.38:1);
+            o.height = o.width*.28;
+            o.y = newGround-o.width*.26;
+        }
+        for(const item of items){
+            const oldSize = item.height;
+            item.x += dx;
+            item.width = item.height = Math.min(58,width*.13);
+            item.y = Math.min(newGround-item.height-10,item.y+groundDelta+oldSize-item.height);
+        }
+        for(const p of particles){p.x+=dx;p.y+=groundDelta;}
+    }else{
+        hippo.y = newGround-hippo.height;
+    }
 }
-function getCanvasWidth(){return canvas.clientWidth;}
-function getCanvasHeight(){return canvas.clientHeight;}
-function getGroundY(){return getCanvasHeight()*0.76;}
+function getCanvasWidth(){return viewWidth;}
+function getCanvasHeight(){return viewHeight;}
+function getGroundY(){return viewHeight*.76;}
 window.addEventListener("resize",resizeCanvas);
+if(typeof ResizeObserver === "function"){
+    new ResizeObserver(resizeCanvas).observe(gameScreen);
+}
 
 function showScreen(name){
     titleScreen.classList.add("hidden");
@@ -132,10 +164,13 @@ function showScreen(name){
     if(name === "title") titleScreen.classList.remove("hidden");
     if(name === "game") gameScreen.classList.remove("hidden");
     if(name === "result") resultScreen.classList.remove("hidden");
+    const active = name === "title" ? titleScreen : name === "game" ? gameScreen : resultScreen;
+    active.scrollTop = 0;
 }
 
 function startGame(){
     stopRunningTasks();
+    resetResultState();
     gameState = "playing";
     showScreen("game");
     resizeCanvas();
@@ -312,8 +347,8 @@ function spawnWater(){
     const ground = getGroundY();
     const hudBottom = document.getElementById("heatArea").getBoundingClientRect().bottom
         - gameScreen.getBoundingClientRect().top;
-    const high = Math.max(Number.isFinite(hudBottom) ? hudBottom+8 : 142,
-        ground-size-singleRise-hippo.height*.8-18);
+    const high = Math.min(ground-size-10,Math.max(Number.isFinite(hudBottom) ? hudBottom+8 : 142,
+        ground-size-singleRise-hippo.height*.8-18));
     const heights = [ground-size-10,ground-size-70,high];
     items.push({
         type:"water",x:getCanvasWidth()+size,
@@ -501,10 +536,17 @@ function cancelResultButtons(){
     revealTimer=enableTimer=null;buttonsReady=false;
     resultButtons.classList.remove("revealing","ready");
     resultButtons.setAttribute("aria-hidden","true");
+    resultButtons.setAttribute("inert","");
     buttons.forEach(btn=>btn.disabled=true);
 }
+function resetResultState(){
+    cancelResultButtons();
+    result=null;registration="idle";
+    registerButton.textContent="記録を登録";
+}
 function showResult(){
-    gameState="result";showScreen("result");
+    resetResultState();
+    gameState="result";
     const finalScore=Math.floor(score),rank=getRank(finalScore);
     result=Object.freeze({score:finalScore,title:rank.name,stars:rank.stars});
     registration="idle";registerButton.textContent="記録を登録";
@@ -517,6 +559,7 @@ function showResult(){
         span.className=i<rank.stars?"earned":"unearned";
         span.textContent=i<rank.stars?"★":"☆";resultStars.append(span);
     }
+    showScreen("result");
     showResultButtons(result);
 }
 function getRank(s){
@@ -533,6 +576,7 @@ function showResultButtons(snapshot){
             if(gameState!=="result"||result!==snapshot)return;
             buttonsReady=true;resultButtons.classList.add("ready");
             resultButtons.setAttribute("aria-hidden","false");
+            resultButtons.removeAttribute("inert");
             buttons.forEach(btn=>btn.disabled=false);
             registerButton.disabled=registration!=="idle";
         },350);
@@ -540,8 +584,8 @@ function showResultButtons(snapshot){
 }
 function shareResult(){
     if(!buttonsReady||!result)return;
-    const message=`真夏のアスファルトを駆け抜けろ！
-${result.score}m（${result.title}）
+    const message=`真夏のアスファルト、あつすぎる！☀️🔥
+${result.score}m
 無料ブラウザゲーム「${GAME_TITLE}」
 ${GAME_URL}
 #アスファルトあつあつ
@@ -550,7 +594,7 @@ ${GAME_URL}
 }
 async function registerResult(){
     if(!buttonsReady||!result||registration!=="idle")return;
-    if(!db){alert("登録に失敗しました");return;}
+    if(!db){console.error("記録登録サービスを読み込めませんでした");alert("登録に失敗しました");return;}
     const input=prompt("ニックネームを入力してね","匿名カバ");
     if(input===null||!input.trim())return;
     const snapshot=result;
@@ -571,7 +615,7 @@ async function registerResult(){
     }
 }
 function returnToTitle(){
-    stopRunningTasks();cancelResultButtons();result=null;
+    stopRunningTasks();resetResultState();
     gameState="title";heatwaveNotice.classList.remove("show");showScreen("title");
 }
 function handleGameInput(e){if(gameState!=="playing")return;e.preventDefault();jump();}

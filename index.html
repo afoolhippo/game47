@@ -5,7 +5,7 @@
 
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
 
   <meta name="theme-color" content="#87ceeb">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 
 <body>
@@ -119,7 +119,7 @@
       <div id="resultScore">0m</div>
       <div id="resultStars" aria-label="星評価"></div>
       <div id="rankName"></div>
-      <div id="resultButtons" class="resultButtons" aria-hidden="true">
+      <div id="resultButtons" class="resultButtons" aria-hidden="true" inert>
         <button id="shareButton" type="button" disabled>Xでシェア</button>
         <button id="registerButton" type="button" disabled>記録を登録</button>
         <button id="retryButton" type="button" disabled>もう1回遊ぶ</button>
@@ -135,7 +135,8 @@
   <audio id="waterSound" src="water.mp3" preload="auto"></audio>
   <audio id="damageSound" src="damage.mp3" preload="auto"></audio>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="game.js?v=3" defer></script>
+  <script src="game.js?v=4" defer></script>
 
+  <script defer src="../home/assets/js/stamp-auto.js?v=1"></script>
 </body>
 </html>
